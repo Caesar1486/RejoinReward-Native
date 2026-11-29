@@ -36,11 +36,25 @@ NormalizedConfig normalize(RejoinConfig input) {
     out.config.autoClaim = input.autoClaim;
     out.config.minDays   = std::clamp(input.minDays, 1, 3650);
 
+    // 经济插件：开关打开、模板同时含 {player} 与 {amount}、不换行才算可用。
+    // 不可用时把各档 coins 归零并告警，避免运行时发了方块却把金币悄悄挂起。
+    std::string pay = trim(input.payCommand);
+    bool economyUsable = input.economyEnabled && !pay.empty() && pay.size() <= 200 &&
+                         pay.find("{player}") != std::string::npos &&
+                         pay.find("{amount}") != std::string::npos &&
+                         pay.find('\n') == std::string::npos;
+    out.config.economyEnabled = economyUsable;
+    out.config.payCommand     = economyUsable ? pay : std::string{};
+    if (input.economyEnabled && !economyUsable) {
+        out.warnings.push_back("economy.payCommand 不可用（需要同时包含 {player} 与 {amount}，且不能换行），金币发放已关闭");
+    }
+
     for (auto const& raw : input.tiers) {
         Tier tier;
         tier.minDays = std::clamp(raw.minDays, 1, 3650);
         tier.title   = trim(raw.title);
         if (tier.title.empty()) tier.title = "回归礼·" + std::to_string(tier.minDays) + " 天";
+        tier.coins   = economyUsable ? std::max(0LL, raw.coins) : 0LL;
 
         for (auto const& item : raw.items) {
             std::string const id = trim(item.type);
@@ -54,8 +68,8 @@ NormalizedConfig normalize(RejoinConfig input) {
             if (it == tier.items.end()) tier.items.push_back({id, count});
             else it->count = std::clamp(it->count + count, 1, kMaxCountPerStack);
         }
-        if (tier.items.empty()) {
-            out.warnings.push_back("档位 " + std::to_string(tier.minDays) + " 天没有有效物品，已跳过");
+        if (tier.items.empty() && tier.coins <= 0) {
+            out.warnings.push_back("档位 " + std::to_string(tier.minDays) + " 天没有任何奖励，已跳过");
             continue;
         }
 

@@ -8,7 +8,7 @@ ClaimDecision decide(SeenRecord const* record, long long now, RejoinConfig const
     if (!config.enabled) return {false, 0, false, "回归奖励已关闭"};
 
     // 上次背包满挂起的档位优先补发，不受本次离开天数影响。
-    if (record != nullptr && record->pendingDays > 0) {
+    if (record != nullptr && record->hasPending()) {
         return {true, record->pendingDays, true, {}};
     }
 
