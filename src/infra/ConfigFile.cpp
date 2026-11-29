@@ -1,5 +1,7 @@
 #include "infra/ConfigFile.h"
 
+#include "core/TierRules.h"
+
 #include <fstream>
 #include <sstream>
 
