@@ -42,7 +42,9 @@ public:
     Outcome status() const;
 
 private:
-    [[nodiscard]] Outcome giveFor(::Player& player, std::string const& xuid, std::string const& name, int tierDays);
+    [[nodiscard]] Outcome giveFor(::Player& player, std::string const& xuid, std::string const& name,
+                                  core::ClaimDecision const& decision);
+    [[nodiscard]] bool    payCoins(std::string const& playerName, long long amount) const;
 
     std::filesystem::path  mRoot;
     infra::Log*            mLog;
