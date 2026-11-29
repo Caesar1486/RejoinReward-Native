@@ -75,7 +75,7 @@ Outcome RejoinService::claim(::Player& player) {
 }
 
 Outcome RejoinService::giveFor(::Player& player, std::string const& xuid, std::string const& name, int tierDays) {
-    Tier const* tier = nullptr;
+    core::Tier const* tier = nullptr;
     for (auto const& candidate : mConfig.config.tiers) {
         if (candidate.minDays == tierDays) {
             tier = &candidate;
