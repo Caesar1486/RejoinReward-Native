@@ -16,7 +16,7 @@ bool RejoinRewardMod::load() {
     mLog = std::make_unique<infra::Log>(getSelf().getLogger());
 
     // 目录随 LL 约定：config/config.json、data/lastseen.json，首次启动自动建。
-    mService  = std::make_unique<domain::RejoinService>(getSelf().getConfigDir(), mLog.get());
+    mService  = std::make_unique<domain::RejoinService>(getSelf().getConfigDir().parent_path(), mLog.get());
     mCommands = std::make_unique<entry::CommandEntry>(*mService, *mLog);
     mEvents   = std::make_unique<entry::EventEntry>(*mService, *mLog);
 
