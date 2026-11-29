@@ -38,6 +38,7 @@ void SeenStore::load() {
         if (it.value().contains("lastClaimDays") && it.value()["lastClaimDays"].is_number_integer()) rec.lastClaimDays = it.value()["lastClaimDays"].get<int>();
         if (it.value().contains("lastClaimAt") && it.value()["lastClaimAt"].is_number_integer()) rec.lastClaimAt = it.value()["lastClaimAt"].get<long long>();
         if (it.value().contains("pendingDays") && it.value()["pendingDays"].is_number_integer()) rec.pendingDays = it.value()["pendingDays"].get<int>();
+        if (it.value().contains("pendingCoins") && it.value()["pendingCoins"].is_number_integer()) rec.pendingCoins = it.value()["pendingCoins"].get<long long>();
         if (it.value().contains("returns") && it.value()["returns"].is_number_integer()) rec.returns = it.value()["returns"].get<int>();
         mRecords.emplace(it.key(), rec);
     }
@@ -84,6 +85,7 @@ bool SeenStore::writeDoc() {
             {"lastClaimDays", value.lastClaimDays},
             {"lastClaimAt", value.lastClaimAt},
             {"pendingDays", value.pendingDays},
+            {"pendingCoins", value.pendingCoins},
             {"returns", value.returns},
         };
     }

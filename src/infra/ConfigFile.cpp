@@ -18,9 +18,13 @@ json toJson(core::RejoinConfig const& cfg) {
     for (auto const& tier : cfg.tiers) {
         json items = json::array();
         for (auto const& item : tier.items) items.push_back({{"type", item.type}, {"count", item.count}});
-        tiers.push_back({{"minDays", tier.minDays}, {"title", tier.title}, {"items", items}});
+        tiers.push_back({{"minDays", tier.minDays}, {"title", tier.title}, {"items", items}, {"coins", tier.coins}});
     }
-    return json{{"enabled", cfg.enabled}, {"autoClaim", cfg.autoClaim}, {"minDays", cfg.minDays}, {"tiers", tiers}};
+    return json{{"enabled", cfg.enabled},
+                {"autoClaim", cfg.autoClaim},
+                {"minDays", cfg.minDays},
+                {"economy", {{"enabled", cfg.economyEnabled}, {"payCommand", cfg.payCommand}}},
+                {"tiers", tiers}};
 }
 
 } // namespace
@@ -51,6 +55,11 @@ core::NormalizedConfig ConfigFile::load() {
     if (doc.contains("enabled") && doc["enabled"].is_boolean()) raw.enabled = doc["enabled"].get<bool>();
     if (doc.contains("autoClaim") && doc["autoClaim"].is_boolean()) raw.autoClaim = doc["autoClaim"].get<bool>();
     if (doc.contains("minDays") && doc["minDays"].is_number_integer()) raw.minDays = doc["minDays"].get<int>();
+    if (doc.contains("economy") && doc["economy"].is_object()) {
+        auto const& eco = doc["economy"];
+        if (eco.contains("enabled") && eco["enabled"].is_boolean()) raw.economyEnabled = eco["enabled"].get<bool>();
+        if (eco.contains("payCommand") && eco["payCommand"].is_string()) raw.payCommand = eco["payCommand"].get<std::string>();
+    }
 
     if (doc.contains("tiers") && doc["tiers"].is_array()) {
         for (auto const& item : doc["tiers"]) {
@@ -58,6 +67,7 @@ core::NormalizedConfig ConfigFile::load() {
             core::Tier tier;
             if (item.contains("minDays") && item["minDays"].is_number_integer()) tier.minDays = item["minDays"].get<int>();
             if (item.contains("title") && item["title"].is_string()) tier.title = item["title"].get<std::string>();
+            if (item.contains("coins") && item["coins"].is_number_integer()) tier.coins = item["coins"].get<long long>();
             if (item.contains("items") && item["items"].is_array()) {
                 for (auto const& it : item["items"]) {
                     if (!it.is_object()) continue;
