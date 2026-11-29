@@ -1,0 +1,8 @@
+{
+    "name": "RejoinReward",
+    "entry": "RejoinReward.dll",
+    "version": "1.0.0",
+    "type": "native",
+    "author": "忧渊 (Caesar1486)",
+    "description": "RejoinReward - 回归奖励：按离开天数分档发放方块资源、按 XUID 记账、背包满顺延待领取"
+}

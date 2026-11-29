@@ -1,0 +1,22 @@
+format = 4
+id = "github.com/Caesar1486/RejoinReward-Native"
+version = "26.60.0"
+
+[info]
+name = "RejoinReward"
+description = "回归奖励：按离开天数分档发放方块资源、XUID 台账、待领取顺延 / Rejoin reward for LeviLamina"
+tags = ["platform:levilamina", "type:mod", "rejoin-reward"]
+
+[[variants.""]]
+side = "server"
+platform = "win-x64"
+
+[variants."".deps]
+"github.com/LiteLDev/LeviLamina" = "26.60.*"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://{{id}}/releases/download/v{{version}}/RejoinReward-server-windows-x64.zip"]
+place = [{ src = "RejoinReward/", dest = "mods/RejoinReward/" }]
+
+preserve_files = ["mods/RejoinReward/config/config.json", "mods/RejoinReward/data/lastseen.json"]
