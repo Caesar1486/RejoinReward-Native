@@ -133,7 +133,12 @@ jobs:
           Add-Content $env:GITHUB_STEP_SUMMARY "### run2 server-run2.log (tail)"
           Get-Content server-run2.log -Tail 300 | Add-Content $env:GITHUB_STEP_SUMMARY
           if (-not (Select-String -Path server-run2.log -Pattern 'enabled=true' -Quiet)) { throw "run2: 重启后命令不可用" }
-          if (-not (Test-Path server\mods\RejoinReward\config\config.json)) { throw "run2: 没有生成 config.json" }
+          $cfg = Get-ChildItem -Recurse server -Filter config.json | Where-Object { $_.FullName -match "RejoinReward" } | Select-Object -First 1
+          if (-not $cfg) { throw "run2: 没有生成 config.json" }
+          Write-Host "config at $($cfg.FullName)"
+          $dat = Get-ChildItem -Recurse server -Filter lastseen.json | Select-Object -First 1
+          if (-not $dat) { throw "run2: 没有生成 lastseen.json" }
+          Write-Host "data at $($dat.FullName)"
 
           Add-Content $env:GITHUB_STEP_SUMMARY "### server-run.log (tail)"
           Get-Content server-run.log -Tail 300 | Add-Content $env:GITHUB_STEP_SUMMARY
