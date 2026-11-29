@@ -115,6 +115,27 @@ void testDecide() {
     RejoinConfig disabled = config;
     disabled.enabled      = false;
     check(!decide(&absent, now, disabled).eligible, "总开关关闭不可领");
+
+    SeenRecord coinPending;
+    coinPending.pendingCoins = 500;
+    auto d6 = decide(&coinPending, now, config);
+    check(d6.eligible && d6.pending && d6.tierDays == 0, "只有金币挂起也能补领");
+
+    RejoinConfig pureCoin;
+    pureCoin.economyEnabled = true;
+    pureCoin.payCommand     = "givemoney {player} {amount}";
+    pureCoin.tiers.push_back(Tier{30, "纯金币", {}, 300});
+    auto normalizedCoin = normalize(pureCoin);
+    check(normalizedCoin.config.economyEnabled, "经济配置生效");
+    check(normalizedCoin.config.tiers.size() == 1, "纯金币档位不被丢弃");
+    check(normalizedCoin.config.tiers.front().coins == 300, "金币数量保留");
+
+    RejoinConfig noPay = pureCoin;
+    noPay.payCommand   = "givemoney Steve 100";
+    auto rejected      = normalize(noPay);
+    check(!rejected.config.economyEnabled, "缺占位符的命令被拒绝");
+    check(rejected.config.tiers.front().coins == 0, "命令不可用时金币归零");
+    check(!rejected.warnings.empty(), "拒绝命令留下告警");
 }
 
 } // namespace
