@@ -1,6 +1,5 @@
 #include "domain/RejoinService.h"
 
-#include "core/ClaimRules.h"
 #include "core/TierRules.h"
 
 #include "ll/api/command/CommandRegistrar.h"

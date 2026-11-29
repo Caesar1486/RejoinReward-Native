@@ -6,6 +6,7 @@ class Player;
 #include <filesystem>
 #include <string>
 
+#include "core/ClaimRules.h"
 #include "core/Types.h"
 #include "infra/ConfigFile.h"
 #include "infra/ItemGiver.h"
