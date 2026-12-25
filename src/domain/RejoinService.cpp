@@ -178,7 +178,9 @@ Outcome RejoinService::giveFor(::Player& player, std::string const& xuid, std::s
         auto give = mGiver.give(player, tier->items);
         if (!give.ok) {
             // 背包满：挂起档位，下次登录或 /rejoin claim 时补发，不消耗任何次数。
+            // 这一档的金币还没发过，一并挂起，免得补发时只给方块。
             rec.pendingDays = tier->minDays;
+            if (!decision.pending && tier->coins > 0) rec.pendingCoins += tier->coins;
             (void)mStore.upsert(xuid, std::move(rec));
             return {false, give.message};
         }
