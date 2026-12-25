@@ -1,20 +1,80 @@
-# RejoinReward · 回归奖励（LeviLamina 原生）
+# RejoinReward
 
-按玩家「上次在线到本次登录」的间隔天数分档发放方块资源。离开越久，档位越高，但不叠加、不夸张。
+BDS + LeviLamina 原生 C++ 回归奖励模组。按玩家「上次在线到这次登录」隔了多少天分档发方块，离开越久档位越高；同一档不重复领，背包满或经济插件不可用时挂起，下次补发。
 
-## 特点
+## 装
 
-- 分档模型：默认 30 / 60 / 90 / 180 / 365 天五档，档位、物品、数量全部可配
-- 方块资源：默认奖励铁块、红石块、石英块、金块、绿宝石块、钻石块、下界合金块等建造材料
-- 金币奖励：每档可单独配 `coins`，与方块混发；借道经济插件的控制台命令，不硬编码任何插件类
-- XUID 台账：以 XUID 为键，改名不影响记录，同一档位按「档位天数」冷却
-- 顺延待领取：背包满时挂起档位，下次登录或 `/rejoin claim` 补发，资格不消耗
-- 高性能：无周期任务，只在登录事件做一次判定与一次落盘；台账 tmp → bak → rename 原子替换
-- 不伪造身份：只读玩家自身的 XUID，不做任何账号层面的替身
+1. 服务端先装好 LeviLamina 26.60.x（BDS 1.26.60）
+2. 解压 `RejoinReward-server-windows-x64.zip`，把 `RejoinReward/` 整个放进 `mods/`
+3. 起服。第一次会在 `mods/RejoinReward/config/config.json` 写一份默认配置
+
+```
+mods/
+└── RejoinReward/
+    ├── RejoinReward.dll
+    ├── manifest.json
+    ├── config/
+    │   └── config.json       ← 第一次启动才有
+    └── data/
+        └── lastseen.json     ← XUID 台账
+```
+
+日志里能看到 `RejoinReward 已启用` 和一行档位、经济开关的快照。
+
+## 档位怎么算
+
+- 玩家离服时把当前时间记进台账；下次进服时用 `现在 - 上次在线` 算出离开天数
+- 在 `tiers` 里找 `minDays <= 离开天数` 的最高一档
+- 低于全局 `minDays`（默认 30）不触发
+- 同一档位有冷却：领过之后 `tier.minDays` 天内再次回归不重复发这一档，但可以领更高的档
+- 无周期任务，只在登录与离服事件上做判定和落盘
+
+默认五档：
+
+| 档位 | 称号 | 物品 |
+| --- | --- | --- |
+| 30 天 | 回归礼·归来 | 铁块 ×8、红石块 ×4、石英块 ×16 |
+| 60 天 | 回归礼·挂念 | 金块 ×4、铁块 ×16、绿宝石块 ×2 |
+| 90 天 | 回归礼·久别 | 钻石块 ×2、金块 ×8、青金石块 ×4 |
+| 180 天 | 回归礼·重逢 | 下界合金块 ×1、钻石块 ×4、绿宝石块 ×6 |
+| 365 天 | 回归礼·故人 | 下界合金块 ×2、钻石块 ×8、绿宝石块 ×12、金块 ×16 |
+
+## 命令
+
+| 命令 | 权限 | 说明 |
+| --- | --- | --- |
+| `/rejoin` | 所有人 | 领取本次回归奖励 |
+| `/rejoin info` | 所有人 | 查看档位、开关与台账人数 |
+| `/rejoin help` | 所有人 | 帮助 |
+| `/rejoinadm status` | 管理员 | 输出配置快照 |
+| `/rejoinadm reload` | 管理员 | 重载配置与台账 |
+| `/rejoinadm reset <玩家>` | 管理员 | 清除该玩家的领取标记与待领取 |
+| `/rejoinadm resetall` | 管理员 | 清空全部台账 |
+
+## 配置
+
+`mods/RejoinReward/config/config.json`，改完 `/rejoinadm reload`。
+
+| 键 | 默认 | 说明 |
+| --- | --- | --- |
+| `enabled` | `true` | 总开关 |
+| `autoClaim` | `true` | 登录时自动尝试发奖；关掉后要玩家自己 `/rejoin` |
+| `minDays` | `30` | 全局最低回归天数，钳到 1..3650 |
+| `economy.enabled` | `false` | 金币奖励开关 |
+| `economy.payCommand` | 空 | 加钱命令模板，见下节 |
+| `tiers` | 五档内置 | 数组，每项 `minDays`、`title`、`coins`、`items`（`type` + `count`） |
+
+校验：
+
+- `tiers` 为空回退内置五档；同一天数重复的档位只保留第一个
+- 一档既没有物品也没有金币会被跳过；`title` 为空自动生成「回归礼·N 天」
+- 最低档低于 `minDays` 会被抬到 `minDays`
+- 背包满时档位挂到 `pendingDays`，资格不消耗，下次登录或 `/rejoin claim` 时补发
+- 物品 id 不合法的条目被丢弃并告警
 
 ## 金币（可选）
 
-在 `config/config.json` 里打开经济并填命令模板：
+`config.json` 里打开经济并填命令模板：
 
 ```json
 "economy": {
@@ -23,7 +83,7 @@
 }
 ```
 
-`{player}` 换成玩家名（仅允许字母、数字、下划线，长度 1–16，防止命令注入），`{amount}` 换成金币数。命令以 Owner 权限从控制台执行，`mSuccessCount > 0` 视为成功。
+`{player}` 换成玩家名（只允许字母、数字、下划线，长度 1–16，防命令注入），`{amount}` 换成金币数。命令以 Owner 权限从控制台执行，`mSuccessCount > 0` 算成功。
 
 档位里加 `coins`：
 
@@ -34,31 +94,33 @@
 - `coins: 0` 或省略：这一档只发方块
 - `items: []` 且 `coins > 0`：纯金币档
 - 经济插件临时不可用：方块照发，金币写进台账 `pendingCoins`，下次登录或 `/rejoin claim` 自动补发，不会重复领整档
-- 模板没同时包含 `{player}` 与 `{amount}`：加载时告警并关闭金币，避免静默挂起
+- 模板没同时包含 `{player}` 和 `{amount}`：加载时告警并关闭金币
 
-BDS 端请把 `payCommand` 改成你所装经济插件实际的加钱命令；插件不会替你猜命令语法。
+`payCommand` 要填你所装经济插件实际的加钱命令，模组不猜语法。
 
-## 命令
+## 数据
 
-| 命令 | 权限 | 说明 |
-|---|---|---|
-| `/rejoin` | 所有人 | 领取本次回归奖励 |
-| `/rejoin info` | 所有人 | 查看档位、开关与台账人数 |
-| `/rejoin help` | 所有人 | 帮助 |
-| `/rejoinadm status` | 管理员 | 输出配置快照 |
-| `/rejoinadm reload` | 管理员 | 重载配置与台账 |
-| `/rejoinadm reset <玩家>` | 管理员 | 清除该玩家的领取标记与待领取 |
-| `/rejoinadm resetall` | 管理员 | 清空全部台账 |
+`mods/RejoinReward/data/lastseen.json`，按 XUID 存：`name`、`lastSeen`、`lastClaimDays`、`lastClaimAt`、`pendingDays`、`pendingCoins`、`returns`。写入先写临时文件，再备份旧文件、改名替换。
 
-## 文件
+## 自己编
 
-- `config/config.json`：档位与开关，首次启动自动生成
-- `data/lastseen.json`：XUID 台账，写入走临时文件替换
+要 Windows、xmake、clang-cl：
 
-## 构建
+```
+xmake f -y -p windows -a x64 -m release --toolchain=clang-cl
+xmake -y
+```
 
-需要 Windows + xmake + LLVM（LeviLamina 26.60.x）。仓库自带 GitHub Actions：单元测试（Linux g++）→ 构建（windows-latest + clang-cl）→ 冒烟（BDS 1.26.60 实机加载）。
+产物在 `bin/`，modpacker 打成 `RejoinReward/` 目录。
+
+core 层不依赖 LeviLamina：
+
+```
+g++ -std=c++20 -Wall -Wextra -I src tests/core_tests.cpp src/core/*.cpp -o t && ./t
+```
+
+36 个断言，覆盖档位匹配、冷却判定、金币模板校验和配置归一化。
 
 ## 许可
 
-MIT。源码与构建脚本随包提供。
+MIT

@@ -1,6 +1,6 @@
 format = 4
 id = "github.com/Caesar1486/RejoinReward-Native"
-version = "26.60.0"
+version = "1.0.1"
 
 [info]
 name = "RejoinReward"
